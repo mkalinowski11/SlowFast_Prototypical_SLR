@@ -1,5 +1,6 @@
 import torch
 import os
+import matplotlib.pyplot as plt
 
 
 class SaveCallback:
@@ -77,3 +78,45 @@ class EarlyStoppingCallback:
             self.counter += 1
             if self.counter >= self.patience:
                 self.stop = True
+
+
+class SavePlotCallback:
+    def __init__(self, save_dir, fig_name):
+        self.save_dir = save_dir
+        self.fig_name = fig_name
+        self.loss_history = []
+        self.acc_history = []
+        os.makedirs(self.save_dir, exist_ok=True)
+
+    def on_epoch_end(self, trainer, loss, acc, **kwargs):
+        if loss is not None:
+            self.loss_history.append(loss)
+        if acc is not None:
+            self.acc_history.append(acc)
+
+        if self.loss_history and self.acc_history:
+            fig, ax1 = plt.subplots()
+
+            ax1.plot(
+                range(1, len(self.loss_history) + 1),
+                self.loss_history,
+                label="Loss",
+                color="tab:red",
+            )
+            ax1.set_xlabel("Epoch")
+            ax1.set_ylabel("Loss", color="tab:red")
+            ax1.tick_params(axis="y", labelcolor="tab:red")
+
+            ax2 = ax1.twinx()
+            ax2.plot(
+                range(1, len(self.acc_history) + 1),
+                self.acc_history,
+                label="Accuracy",
+                color="tab:blue",
+            )
+            ax2.set_ylabel("Accuracy", color="tab:blue")
+            ax2.tick_params(axis="y", labelcolor="tab:blue")
+
+            fig.tight_layout()
+            plt.savefig(os.path.join(self.save_dir, self.fig_name))
+            plt.close(fig)

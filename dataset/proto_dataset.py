@@ -64,7 +64,7 @@ class SignLanguageDataset(Dataset):
 
 
 class LSA64Dataset(Dataset):
-    def __init__(self, dataset_dir):
+    def __init__(self, dataset_dir, load_to_memory=True):
         """
         Initialize the dataset.
 
@@ -75,22 +75,37 @@ class LSA64Dataset(Dataset):
         # List to store (sample_path, label) tuples
         self.samples = []
         self.label_to_indices = {}
+        self.load_to_memory = load_to_memory
 
         for file_name in os.listdir(self.dataset_dir):
             if file_name.endswith(".mp4"):  # selecting specific file extension
                 label = int(
                     file_name[:3]
                 )  # 3 first digits represent class integer (starting with 0)
-                file_path = os.path.join(self.dataset_dir, file_name)
-                self.samples.append((file_path, label))
+                sample = os.path.join(self.dataset_dir, file_name)
+                if self.load_to_memory:
+                    sample = self.__load_video(sample, expected_shape=(224, 224))
+                self.samples.append((sample, label))
                 sample_index = len(self.samples) - 1
                 if label not in self.label_to_indices:
                     self.label_to_indices[label] = []
                 self.label_to_indices[label].append(sample_index)
+        if self.load_to_memory:
+            print(f"Dataset loaded, n samples :: {len(self.samples)}")
 
     def __len__(self):
         """Return the total number of samples."""
         return len(self.samples)
+
+    def __load_video(self, video_path, expected_shape=(224, 224)):
+        sample, _, _ = read_video(video_path, pts_unit="sec", output_format="TCHW")
+        sample = sample.to(torch.float32)
+        sample = sample.permute(1, 0, 2, 3)
+        sample = F.interpolate(
+            sample, size=expected_shape, mode="bilinear", align_corners=False
+        )
+        sample = sample / 255.0
+        return sample
 
     def __getitem__(self, index):
         """
@@ -102,14 +117,9 @@ class LSA64Dataset(Dataset):
         Returns:
             tuple: (sample, label) where sample is a tensor and label is an integer.
         """
-        file_path, label = self.samples[index]
-        sample, _, _ = read_video(file_path, pts_unit="sec", output_format="TCHW")
-        sample = sample.to(torch.float32)
-        sample = sample.permute(1, 0, 2, 3)
-        sample = F.interpolate(
-            sample, size=(224, 224), mode="bilinear", align_corners=False
-        )
-        sample = sample / 255.0
+        sample, label = self.samples[index]
+        if not self.load_to_memory:
+            sample = self.__load_video(sample, expected_shape=(224, 224))
         return sample, label
 
 
