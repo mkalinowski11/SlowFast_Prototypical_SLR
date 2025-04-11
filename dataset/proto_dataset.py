@@ -123,6 +123,69 @@ class LSA64Dataset(Dataset):
         return sample, label
 
 
+class LSA64DatasetLoaded(Dataset):
+    def __init__(self, dataset_dir):
+        """
+        Initialize the dataset.
+
+        Args:
+            dataset_dir (str): Path to the dataset directory with all video samples.
+        """
+        self.dataset_dir = dataset_dir
+        self.tensor_samples = None
+        # List to store (sample_path, label, start frame, end frame) tuples
+        self.samples = []
+        self.label_to_indices = {}
+
+        for file_name in os.listdir(self.dataset_dir):
+            if file_name.endswith(".mp4"):  # selecting specific file extension
+                label = int(
+                    file_name[:3]
+                )  # 3 first digits represent class integer (starting with 0)
+                file_path = os.path.join(self.dataset_dir, file_name)
+                sample = self.__load_video(file_path)
+                start = self.samples[-1][3] if self.samples else 0
+                stop = start + sample.size(1)
+                self.samples.append((file_path, label, start, stop))
+                self.tensor_samples = (
+                    torch.cat([self.tensor_samples, sample], dim=1)
+                    if self.tensor_samples is not None
+                    else sample
+                )
+                sample_index = len(self.samples) - 1
+                if label not in self.label_to_indices:
+                    self.label_to_indices[label] = []
+                self.label_to_indices[label].append(sample_index)
+        print(f"Loaded :: {len(self.samples)} samples")
+
+    def __len__(self):
+        """Return the total number of samples."""
+        return len(self.samples)
+
+    def __load_video(self, video_path, expected_shape=(224, 224)):
+        sample, _, _ = read_video(video_path, pts_unit="sec", output_format="TCHW")
+        sample = sample.to(torch.float32)
+        sample = sample.permute(1, 0, 2, 3)
+        sample = F.interpolate(
+            sample, size=expected_shape, mode="bilinear", align_corners=False
+        )
+        sample = sample / 255.0
+        return sample
+
+    def __getitem__(self, index):
+        """
+        Load and return an sample and its label.
+
+        Args:
+            index (int): Index of the sample to fetch.
+
+        Returns:
+            tuple: (sample, label) where sample is a tensor and label is an integer.
+        """
+        _, label, start, stop = self.samples[index]
+        return self.tensor_samples[:, start:stop, :, :], label
+
+
 class EpisodeSampler(Sampler):
     def __init__(self, dataset, N, K, Q, episodes_per_epoch):
         """
