@@ -64,12 +64,13 @@ class Trainer:
                 )
         return np.mean(epoch_losses), np.mean(epoch_accuracies)
 
-    def load_checkpoint(self, checkpoint_path):
+    def load_checkpoint(self, checkpoint_path, validation=False):
         checkpoint = torch.load(checkpoint_path, device_map=self.device)
         self.model.load_state_dict(checkpoint["model_state_dict"])
-        self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
-        if "epoch" in checkpoint:
-            self.epoch = checkpoint["epoch"]
+        if not validation:
+            self.optimizer.load_state_dict(checkpoint["optimizer_state_dict"])
+            if "epoch" in checkpoint:
+                self.epoch = checkpoint["epoch"]
 
     def validate(self):
         if self.val_loader is None:
