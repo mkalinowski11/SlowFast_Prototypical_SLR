@@ -86,7 +86,8 @@ if __name__ == "__main__":
         val_loader=dataloader,
     )
     trainer.load_checkpoint(args.model_checkpoint, validation=True)
-    loss, acc = trainer.validate()
+    loss, acc = trainer.validate(verbose=True)
     print(
         f"Model checkpoint :: [{args.model_checkpoint}] validation results: loss :: {loss}, acc :: {acc}"
     )
+    # python validate.py --dataset_path=test --model_checkpoint=checkpoints\\model_best.pt --n_way=5 --k_support=5 --q_query=5 --n_episodes=20
