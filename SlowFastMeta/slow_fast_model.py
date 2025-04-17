@@ -7,6 +7,15 @@ from utils import VideoModelStem, FuseFastToSlow, AdaptiveHead
 from resnet_helper import ResStage
 
 
+def preprocess_data(input_video, alpha=4):
+    # Expects input video frames (batch_size, n_channels, n_frames, width, height)
+    n_frames = input_video.size(2)
+    m = n_frames % alpha
+    fast_pathway = input_video[:, :, : (n_frames - m), :, :]
+    slow_pathway = fast_pathway[:, :, ::alpha, :, :]
+    return slow_pathway, fast_pathway
+
+
 class SlowFast(nn.Module):
     """
     SlowFast model builder for SlowFast network.
@@ -200,7 +209,9 @@ class SlowFast(nn.Module):
         )
 
     def forward(self, x):
-        x = x[:]  # avoid pass by reference
+        x = preprocess_data(
+            x, self.cfg.SLOWFAST.ALPHA
+        )  # returns [slow_pathway, fast_pathway]
         x = self.s1(x)
         x = self.s1_fuse(x)
         x = self.s2(x)
