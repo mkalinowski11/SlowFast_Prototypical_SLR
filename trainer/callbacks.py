@@ -1,6 +1,7 @@
 import torch
 import os
 import matplotlib.pyplot as plt
+import pandas as pd
 
 
 class SaveCallback:
@@ -80,12 +81,13 @@ class EarlyStoppingCallback:
                 self.stop = True
 
 
-class SavePlotCallback:
-    def __init__(self, save_dir, fig_name):
+class SaveMetricsCallback:
+    def __init__(self, save_dir, fig_name, save_metrics=True):
         self.save_dir = save_dir
         self.fig_name = fig_name
         self.loss_history = []
         self.acc_history = []
+        self.save_metrics = save_metrics
         os.makedirs(self.save_dir, exist_ok=True)
 
     def on_epoch_end(self, trainer, loss, acc, **kwargs):
@@ -96,6 +98,7 @@ class SavePlotCallback:
 
         if self.loss_history and self.acc_history:
             fig, ax1 = plt.subplots()
+            ax1.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
 
             ax1.plot(
                 range(1, len(self.loss_history) + 1),
@@ -120,3 +123,7 @@ class SavePlotCallback:
             fig.tight_layout()
             plt.savefig(os.path.join(self.save_dir, self.fig_name))
             plt.close(fig)
+            if self.save_metrics:
+                data = {"loss": self.loss_history, "accuracy": self.acc_history}
+                df = pd.DataFrame(data)
+                df.to_csv(os.path.join(self.save_dir, "metrics.csv"))

@@ -2,9 +2,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from variables import _MODEL_STAGE_DEPTH, _TEMPORAL_KERNEL_BASIS, _POOL1
-from utils import VideoModelStem, FuseFastToSlow, AdaptiveHead
-from resnet_helper import ResStage
+from .variables import _MODEL_STAGE_DEPTH, _TEMPORAL_KERNEL_BASIS, _POOL1
+from .utils import VideoModelStem, FuseFastToSlow, AdaptiveHead
+from .resnet_helper import ResStage
 
 
 def preprocess_data(input_video, alpha=4):
