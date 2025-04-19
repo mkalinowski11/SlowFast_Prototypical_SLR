@@ -237,16 +237,16 @@ class EpisodeSampler(Sampler):
 
 def video_pad(samples, length, mode="zeros"):
     if mode == "zeros":
-        if samples.shape[1] < length:
-            padding = torch.zeros(
-                samples.shape[0], length - samples.shape[1], *samples.shape[2:]
-            )
-            samples = torch.cat((samples, padding), dim=1)
+        padding_sample = torch.zeros(samples.shape[0], *samples.shape[2:])
     elif mode == "last":
-        last_frame = samples[:, -1, :, :]
-        if samples.shape[1] < length:
-            padding = last_frame.unsqueeze(1).repeat(1, length - samples.shape[1], 1, 1)
-            samples = torch.cat((samples, padding), dim=1)
+        padding_sample = samples[:, -1, :, :]
+    else:
+        raise Exception(f"Unsupported padding type :: {mode}")
+    if samples.shape[1] < length:
+        padding = padding_sample.unsqueeze(1).repeat(1, length - samples.shape[1], 1, 1)
+        samples = torch.cat((samples, padding), dim=1)
+    else:
+        samples = samples[:, :length, :, :]
     return samples
 
 
