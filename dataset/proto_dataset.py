@@ -6,6 +6,8 @@ from torch.utils.data import Dataset, Sampler
 from torchvision.io import read_video
 import random
 
+MAX_FRAMES = 224
+
 
 class SignLanguageDataset(Dataset):
     def __init__(self, dataset_dir):
@@ -275,6 +277,8 @@ class EpisodeCollate:
         """
         # find max length of frame
         max_len = max(emb.size(2) for emb, _ in batch)
+        max_len = min(max_len, MAX_FRAMES)
+        max_len = (max_len // 8) * 8
         # Split into support and query
         support_samples = torch.stack(
             [
