@@ -3,6 +3,8 @@ import random
 import torch
 import torch.nn as nn
 
+MAX_FRAMES = 224
+
 
 class TripletSampler(Sampler):
     def __init__(self, dataset, P, K, batches_per_epoch):
@@ -48,7 +50,7 @@ class TripletSampler(Sampler):
 
 
 class TripletCollate:
-    def __init__(self, padding_fun):
+    def __init__(self, padding_fun, alpha=8):
         """
         Initialize the collate function.
 
@@ -57,6 +59,7 @@ class TripletCollate:
                                    Takes (sample, length) as arguments.
         """
         self.padding_fun = padding_fun
+        self.alpha = alpha
 
     def __call__(self, batch):
         """
@@ -71,7 +74,8 @@ class TripletCollate:
         """
         # Find the maximum number of frames in the batch
         max_len = max(sample.size(1) for sample, _ in batch)  # T dimension
-
+        max_len = min(max_len, MAX_FRAMES)
+        max_len = (max_len // self.alpha) * self.alpha
         # Pad and stack samples
         padded_samples = [self.padding_fun(sample, max_len) for sample, _ in batch]
         samples = torch.stack(padded_samples)
@@ -175,31 +179,26 @@ class TripletLoss(nn.Module):
         return (x1 - x2).pow(2).sum(1)
 
     def forward(self, embeddings, triplets):
-        # Handle empty triplets
+
         if len(triplets) == 0:
             return torch.tensor(0.0, device=embeddings.device), torch.tensor(
                 0.0, device=embeddings.device
             )
 
-        # Unpack triplet indices
         anchor_idx, pos_idx, neg_idx = zip(*triplets)
 
-        # Extract embeddings
         anchors = embeddings[list(anchor_idx)]
         positives = embeddings[list(pos_idx)]
         negatives = embeddings[list(neg_idx)]
 
-        # Compute distances (squared Euclidean)
         distance_positive = self.calc_euclidean(anchors, positives)
         distance_negative = self.calc_euclidean(anchors, negatives)
 
-        # Compute loss (fixing the syntax error)
         losses = torch.clamp(
             distance_positive - distance_negative + self.margin, min=0.0
         )
         loss = losses.mean()
 
-        # Compute accuracy
         correct_triplets = (distance_positive < distance_negative).float()
         accuracy = correct_triplets.mean()
 

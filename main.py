@@ -31,13 +31,11 @@ EPISODES_PER_EPOCH = 1
 N_EPOCHS = 1
 LR = 0.001
 # Triplet loss training details
-P = 3
-K = 1
-batches_per_epoch = 1
+P = 4
+K = 2
+batches_per_epoch = 8
 # Dataset
-DATASET_PATH = (
-    "C:\\Users\\micha\\Desktop\\SlowFastProtoSLR\\SlowFast_Prototypical_SLR\\train"
-)
+DATASET_PATH = ""
 # Models
 EMBED_DIM = 128
 ALPHA = 8
@@ -59,8 +57,10 @@ if __name__ == "__main__":
     # sampler = EpisodeSampler(dataset, N_WAY, K_SUPPORT, Q_QUERY, EPISODES_PER_EPOCH)
     # collate_fn = EpisodeCollate(N_WAY, K_SUPPORT, Q_QUERY, padding_fun=padding_fun)
     # For Triplet loss
-    sampler = TripletSampler(dataset, P=P, K=K, batches_per_epoch=1)
-    collate_fn = TripletCollate(padding_fun=padding_fun)
+    sampler = TripletSampler(dataset, P=P, K=K, batches_per_epoch=batches_per_epoch)
+    collate_fn = TripletCollate(
+        padding_fun=padding_fun, alpha=ALPHA
+    )  # set alpha to value from Slow Fast config if Meta Slow Fast model is used
     dataloader = DataLoader(dataset, batch_sampler=sampler, collate_fn=collate_fn)
     # prev slow-fast based model
     # model = SlowFastEmbedding(embedding_dim=EMBED_DIM, alpha=ALPHA, beta=BETA)
