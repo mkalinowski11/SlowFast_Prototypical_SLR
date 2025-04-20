@@ -92,7 +92,7 @@ class Trainer:
         return np.mean(val_losses), np.mean(val_accuracies)
 
     def train(self, n_epochs, verbose=False):
-        for epoch_idx in range(n_epochs):
+        for epoch_idx in range(self.epoch, self.epoch + n_epochs):
             self.epoch = epoch_idx
             self.on_epoch_start()
             mean_loss, mean_acc = self.train_epoch(epoch_idx, verbose)
