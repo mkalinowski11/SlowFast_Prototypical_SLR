@@ -1,6 +1,7 @@
 import torch
 import numpy as np
 from tqdm import tqdm
+import random
 
 
 class Trainer:
@@ -120,3 +121,65 @@ class Trainer:
         for callback in self.callbacks:
             if hasattr(callback, "on_epoch_end"):
                 callback.on_epoch_end(self, **kwargs)
+
+
+class TripletTrainer(Trainer):
+    def __init__(
+        self,
+        model,
+        loss_fn,
+        optimizer,
+        device,
+        train_loader,
+        val_loader=None,
+        callbacks=[],
+        config={},
+    ):
+        super().__init__(
+            model,
+            loss_fn,
+            optimizer,
+            device,
+            train_loader,
+            val_loader,
+            callbacks,
+            config,
+        )
+
+    def process_batch(self, batch):
+        samples, labels = batch
+        samples = samples.to(self.device)
+        labels = labels.to(self.device)
+        preds = self.model(samples)
+        return preds, labels
+
+    def __select_triplets(self, embeddings, labels):
+        triplets = []
+        for i, (emb, label) in enumerate(zip(embeddings, labels)):
+            pos_indices = [j for j, l in enumerate(labels) if l == label and j != i]
+            neg_indices = [j for j, l in enumerate(labels) if l != label]
+            if pos_indices and neg_indices:
+                pos_idx = random.choice(pos_indices)
+                neg_idx = random.choice(neg_indices)
+                triplets.append((i, pos_idx, neg_idx))
+        return triplets
+
+    def train_epoch(self, epoch_idx=None, verbose=False):
+        self.model.train()
+        epoch_losses = []
+        epoch_accuracies = []
+        train_loader = tqdm(self.train_loader) if verbose else self.train_loader
+        for batch in train_loader:
+            self.optimizer.zero_grad()
+            embeddings, labels = self.process_batch(batch)
+            triplets = self.__select_triplets(embeddings, labels)
+            loss, acc = self.loss_fn(embeddings, triplets)
+            loss.backward()
+            self.optimizer.step()
+            epoch_losses.append(loss.item())
+            epoch_accuracies.append(acc)
+            if verbose:
+                train_loader.set_description(
+                    f"Epoch [{epoch_idx}]: Loss: {loss:.4f}, Acc: {acc:.4f}"
+                )
+        return np.mean(epoch_losses), np.mean(epoch_accuracies)

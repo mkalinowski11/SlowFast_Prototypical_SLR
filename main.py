@@ -5,13 +5,14 @@ from dataset.proto_dataset import (
     EpisodeCollate,
     video_pad,
 )
+from dataset.triplet_loss_utils import TripletSampler, TripletCollate, TripletLoss
 
 # Meta SlowFast model
 from SlowFastMeta.slow_fast_model import SlowFast
 from SlowFastMeta.yaml_parser import load_config
 
 from loss.proto_loss import prototypical_loss
-from trainer.trainer import Trainer
+from trainer.trainer import Trainer, TripletTrainer
 from trainer.callbacks import SaveBestCallback, SaveLastCallback, SaveMetricsCallback
 import torch
 from torch.utils.data import DataLoader
@@ -27,10 +28,16 @@ N_WAY = 5
 K_SUPPORT = 1
 Q_QUERY = 1
 EPISODES_PER_EPOCH = 1
-N_EPOCHS = 2
+N_EPOCHS = 1
 LR = 0.001
+# Triplet loss training details
+P = 3
+K = 1
+batches_per_epoch = 1
 # Dataset
-DATASET_PATH = ""
+DATASET_PATH = (
+    "C:\\Users\\micha\\Desktop\\SlowFastProtoSLR\\SlowFast_Prototypical_SLR\\train"
+)
 # Models
 EMBED_DIM = 128
 ALPHA = 8
@@ -48,8 +55,12 @@ if __name__ == "__main__":
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     padding_fun = partial(video_pad, mode="zeros")
     dataset = LSA64Dataset(DATASET_PATH, load_to_memory=False)
-    sampler = EpisodeSampler(dataset, N_WAY, K_SUPPORT, Q_QUERY, EPISODES_PER_EPOCH)
-    collate_fn = EpisodeCollate(N_WAY, K_SUPPORT, Q_QUERY, padding_fun=padding_fun)
+    # For prototypical approach
+    # sampler = EpisodeSampler(dataset, N_WAY, K_SUPPORT, Q_QUERY, EPISODES_PER_EPOCH)
+    # collate_fn = EpisodeCollate(N_WAY, K_SUPPORT, Q_QUERY, padding_fun=padding_fun)
+    # For Triplet loss
+    sampler = TripletSampler(dataset, P=P, K=K, batches_per_epoch=1)
+    collate_fn = TripletCollate(padding_fun=padding_fun)
     dataloader = DataLoader(dataset, batch_sampler=sampler, collate_fn=collate_fn)
     # prev slow-fast based model
     # model = SlowFastEmbedding(embedding_dim=EMBED_DIM, alpha=ALPHA, beta=BETA)
@@ -72,9 +83,21 @@ if __name__ == "__main__":
             save_dir=CHECKPOINT_DIR, fig_name="metrics.png", save_metrics=True
         ),
     ]
-    trainer = Trainer(
+    #
+    # trainer = Trainer(
+    #     model,
+    #     loss_fn=prototypical_loss,
+    #     optimizer=optimizer,
+    #     device=device,
+    #     train_loader=dataloader,
+    #     callbacks=callbacks,
+    # )
+
+    # Triplet loss Trainer
+    loss_fn = TripletLoss()
+    trainer = TripletTrainer(
         model,
-        loss_fn=prototypical_loss,
+        loss_fn=loss_fn,
         optimizer=optimizer,
         device=device,
         train_loader=dataloader,
