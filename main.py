@@ -58,7 +58,7 @@ if __name__ == "__main__":
     model = SlowFast(config)
 
     # Number of trainable parameters
-    print(f"Number of trainable parameters: {sum(p.numel() for p in model.parameters() if p.requires_grad)}")
+    print(f"Number of trainable parameters of SlowFast model: {sum(p.numel() for p in model.parameters() if p.requires_grad)}")
 
     optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 
