@@ -5,14 +5,20 @@ from dataset.proto_dataset import (
     EpisodeCollate,
     video_pad,
 )
+
+# Meta slow-fast
+from SlowFastMeta.slow_fast_model import SlowFast
+from SlowFastMeta.yaml_parser import load_config
+
+#
 from loss.proto_loss import prototypical_loss
 from trainer.trainer import Trainer
-from trainer.callbacks import SaveBestCallback, SaveLastCallback, SavePlotCallback
 import torch
 from torch.utils.data import DataLoader
 from functools import partial
 import random
 import argparse
+import os
 
 torch.manual_seed(123)
 random.seed(123)
@@ -76,7 +82,13 @@ if __name__ == "__main__":
     )
     dataloader = DataLoader(dataset, batch_sampler=sampler, collate_fn=collate_fn)
 
-    model = SlowFastEmbedding(embedding_dim=EMBED_DIM, alpha=ALPHA, beta=BETA)
+    # model = SlowFastEmbedding(embedding_dim=EMBED_DIM, alpha=ALPHA, beta=BETA)
+    SLOW_FAST_DEFINITION_CONFIG_PATH = os.path.join(
+        "SlowFastMeta", "SLOWFAST_8X8_R50.yaml"
+    )
+    config = load_config(SLOW_FAST_DEFINITION_CONFIG_PATH)
+    model = SlowFast(config)
+
     trainer = Trainer(
         model,
         loss_fn=prototypical_loss,
@@ -90,4 +102,4 @@ if __name__ == "__main__":
     print(
         f"Model checkpoint :: [{args.model_checkpoint}] validation results: loss :: {loss}, acc :: {acc}"
     )
-    # python validate.py --dataset_path=test --model_checkpoint=checkpoints\\model_best.pt --n_way=5 --k_support=5 --q_query=5 --n_episodes=20
+    # Example validation command: python validate.py --dataset_path=test --model_checkpoint=checkpoints\\model_best.pt --n_way=5 --k_support=5 --q_query=5 --n_episodes=20

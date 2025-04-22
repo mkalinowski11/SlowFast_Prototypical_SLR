@@ -142,68 +142,68 @@ class SlowFast(nn.Module):
             dilation=cfg.RESNET.SPATIAL_DILATIONS[1],
             norm_module=self.norm_module,
         )
-        self.s3_fuse = FuseFastToSlow(
-            width_per_group * 8 // cfg.SLOWFAST.BETA_INV,
-            cfg.SLOWFAST.FUSION_CONV_CHANNEL_RATIO,
-            cfg.SLOWFAST.FUSION_KERNEL_SZ,
-            cfg.SLOWFAST.ALPHA,
-            norm_module=self.norm_module,
-        )
+        # self.s3_fuse = FuseFastToSlow(
+        #     width_per_group * 8 // cfg.SLOWFAST.BETA_INV,
+        #     cfg.SLOWFAST.FUSION_CONV_CHANNEL_RATIO,
+        #     cfg.SLOWFAST.FUSION_KERNEL_SZ,
+        #     cfg.SLOWFAST.ALPHA,
+        #     norm_module=self.norm_module,
+        # )
 
-        self.s4 = ResStage(
-            dim_in=[
-                width_per_group * 8 + width_per_group * 8 // out_dim_ratio,
-                width_per_group * 8 // cfg.SLOWFAST.BETA_INV,
-            ],
-            dim_out=[
-                width_per_group * 16,
-                width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
-            ],
-            dim_inner=[dim_inner * 4, dim_inner * 4 // cfg.SLOWFAST.BETA_INV],
-            temp_kernel_sizes=temp_kernel[3],
-            stride=cfg.RESNET.SPATIAL_STRIDES[2],
-            num_blocks=[d4] * 2,
-            num_groups=[num_groups] * 2,
-            num_block_temp_kernel=cfg.RESNET.NUM_BLOCK_TEMP_KERNEL[2],
-            nonlocal_inds=cfg.NONLOCAL.LOCATION[2],
-            nonlocal_group=cfg.NONLOCAL.GROUP[2],
-            nonlocal_pool=cfg.NONLOCAL.POOL[2],
-            instantiation=cfg.NONLOCAL.INSTANTIATION,
-            trans_func_name=cfg.RESNET.TRANS_FUNC,
-            dilation=cfg.RESNET.SPATIAL_DILATIONS[2],
-            norm_module=self.norm_module,
-        )
-        self.s4_fuse = FuseFastToSlow(
-            width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
-            cfg.SLOWFAST.FUSION_CONV_CHANNEL_RATIO,
-            cfg.SLOWFAST.FUSION_KERNEL_SZ,
-            cfg.SLOWFAST.ALPHA,
-            norm_module=self.norm_module,
-        )
+        # self.s4 = ResStage(
+        #     dim_in=[
+        #         width_per_group * 8 + width_per_group * 8 // out_dim_ratio,
+        #         width_per_group * 8 // cfg.SLOWFAST.BETA_INV,
+        #     ],
+        #     dim_out=[
+        #         width_per_group * 16,
+        #         width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
+        #     ],
+        #     dim_inner=[dim_inner * 4, dim_inner * 4 // cfg.SLOWFAST.BETA_INV],
+        #     temp_kernel_sizes=temp_kernel[3],
+        #     stride=cfg.RESNET.SPATIAL_STRIDES[2],
+        #     num_blocks=[d4] * 2,
+        #     num_groups=[num_groups] * 2,
+        #     num_block_temp_kernel=cfg.RESNET.NUM_BLOCK_TEMP_KERNEL[2],
+        #     nonlocal_inds=cfg.NONLOCAL.LOCATION[2],
+        #     nonlocal_group=cfg.NONLOCAL.GROUP[2],
+        #     nonlocal_pool=cfg.NONLOCAL.POOL[2],
+        #     instantiation=cfg.NONLOCAL.INSTANTIATION,
+        #     trans_func_name=cfg.RESNET.TRANS_FUNC,
+        #     dilation=cfg.RESNET.SPATIAL_DILATIONS[2],
+        #     norm_module=self.norm_module,
+        # )
+        # self.s4_fuse = FuseFastToSlow(
+        #     width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
+        #     cfg.SLOWFAST.FUSION_CONV_CHANNEL_RATIO,
+        #     cfg.SLOWFAST.FUSION_KERNEL_SZ,
+        #     cfg.SLOWFAST.ALPHA,
+        #     norm_module=self.norm_module,
+        # )
 
-        self.s5 = ResStage(
-            dim_in=[
-                width_per_group * 16 + width_per_group * 16 // out_dim_ratio,
-                width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
-            ],
-            dim_out=[
-                width_per_group * 32,
-                width_per_group * 32 // cfg.SLOWFAST.BETA_INV,
-            ],
-            dim_inner=[dim_inner * 8, dim_inner * 8 // cfg.SLOWFAST.BETA_INV],
-            temp_kernel_sizes=temp_kernel[4],
-            stride=cfg.RESNET.SPATIAL_STRIDES[3],
-            num_blocks=[d5] * 2,
-            num_groups=[num_groups] * 2,
-            num_block_temp_kernel=cfg.RESNET.NUM_BLOCK_TEMP_KERNEL[3],
-            nonlocal_inds=cfg.NONLOCAL.LOCATION[3],
-            nonlocal_group=cfg.NONLOCAL.GROUP[3],
-            nonlocal_pool=cfg.NONLOCAL.POOL[3],
-            instantiation=cfg.NONLOCAL.INSTANTIATION,
-            trans_func_name=cfg.RESNET.TRANS_FUNC,
-            dilation=cfg.RESNET.SPATIAL_DILATIONS[3],
-            norm_module=self.norm_module,
-        )
+        # self.s5 = ResStage(
+        #     dim_in=[
+        #         width_per_group * 16 + width_per_group * 16 // out_dim_ratio,
+        #         width_per_group * 16 // cfg.SLOWFAST.BETA_INV,
+        #     ],
+        #     dim_out=[
+        #         width_per_group * 32,
+        #         width_per_group * 32 // cfg.SLOWFAST.BETA_INV,
+        #     ],
+        #     dim_inner=[dim_inner * 8, dim_inner * 8 // cfg.SLOWFAST.BETA_INV],
+        #     temp_kernel_sizes=temp_kernel[4],
+        #     stride=cfg.RESNET.SPATIAL_STRIDES[3],
+        #     num_blocks=[d5] * 2,
+        #     num_groups=[num_groups] * 2,
+        #     num_block_temp_kernel=cfg.RESNET.NUM_BLOCK_TEMP_KERNEL[3],
+        #     nonlocal_inds=cfg.NONLOCAL.LOCATION[3],
+        #     nonlocal_group=cfg.NONLOCAL.GROUP[3],
+        #     nonlocal_pool=cfg.NONLOCAL.POOL[3],
+        #     instantiation=cfg.NONLOCAL.INSTANTIATION,
+        #     trans_func_name=cfg.RESNET.TRANS_FUNC,
+        #     dilation=cfg.RESNET.SPATIAL_DILATIONS[3],
+        #     norm_module=self.norm_module,
+        # )
         self.head = AdaptiveHead(
             cfg.MODEL.NUM_AVERAGE_FEATURES_CONCAT, cfg.MODEL.NUM_CLASSES
         )
@@ -220,9 +220,11 @@ class SlowFast(nn.Module):
             pool = getattr(self, "pathway{}_pool".format(pathway))
             x[pathway] = pool(x[pathway])
         x = self.s3(x)
-        x = self.s3_fuse(x)
-        x = self.s4(x)
-        x = self.s4_fuse(x)
-        x = self.s5(x)
+        # x = self.s3_fuse(x)
+        # x = self.s4(x)
+        # x = self.s4_fuse(x)
+        # x = self.s5(x)
         x = self.head(x)
+        if self.cfg.MODEL.NORMALIZE_OUTPUT:
+            x = F.normalize(x, p=2, dim=1)
         return x
