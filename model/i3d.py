@@ -3,7 +3,9 @@ import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
 
-# To be implemented -> I3D, S3D, (3+2+1)ResNet, R(2+1)D ?, 
+# To be implemented -> I3D, S3D, (3+2+1)ResNet, R(2+1)D ?,
+
+### I3D adopted from: https://github.com/piergiaj/pytorch-i3d/blob/master/pytorch_i3d.py
 
 class MaxPool3dSamePadding(nn.MaxPool3d):
     
@@ -325,7 +327,7 @@ class InceptionI3d(nn.Module):
                 x = self._modules[end_point](x)
         return self.avg_pool(x)
     
-### Test models
+### TEST
 if __name__ == "__main__":
     test_data = torch.randn(1, 3, 64, 224, 224)
     i3d_model = InceptionI3d(num_classes=128, normalize_output=True) # num classes equal to the embedding size
