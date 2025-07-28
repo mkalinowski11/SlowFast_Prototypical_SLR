@@ -5,7 +5,7 @@ import torch.nn.functional as F
 ### Adapted from: https://github.com/kylemin/S3D/blob/master/model.py
 
 class S3D(nn.Module):
-    def __init__(self, num_class):
+    def __init__(self, num_class, normalize_output=True):
         super(S3D, self).__init__()
         self.base = nn.Sequential(
             SepConv3d(3, 64, kernel_size=7, stride=2, padding=3),
@@ -26,6 +26,7 @@ class S3D(nn.Module):
             Mixed_5c(),
         )
         self.fc = nn.Sequential(nn.Conv3d(1024, num_class, kernel_size=1, stride=1, bias=True),)
+        self._normalize_output = normalize_output
 
     def forward(self, x):
         y = self.base(x)
@@ -33,7 +34,8 @@ class S3D(nn.Module):
         y = self.fc(y)
         y = y.view(y.size(0), y.size(1), y.size(2))
         logits = torch.mean(y, 2)
-
+        if self._normalize_output:
+            logits = F.normalize(logits, p=2, dim=1)
         return logits
 
 class BasicConv3d(nn.Module):
@@ -333,7 +335,7 @@ class Mixed_5c(nn.Module):
 ### TEST
 if __name__ == "__main__":
     test_data = torch.randn(1, 3, 192, 224, 224)
-    s3d_model = S3D(num_class=128) # num classes equal to the embedding size
+    s3d_model = S3D(num_class=128, normalize_output=True) # num classes equal to the embedding size
 
     with torch.no_grad():
         outputs = s3d_model(test_data)
