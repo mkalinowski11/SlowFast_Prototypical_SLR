@@ -223,3 +223,4 @@ if __name__ == "__main__":
         outputs = model(test_data)
     
     print("R(2+1)D model output size ::", outputs.shape)
+    print("Number of parameters ::", sum(p.numel() for p in model.parameters()))

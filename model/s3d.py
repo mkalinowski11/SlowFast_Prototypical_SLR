@@ -341,3 +341,4 @@ if __name__ == "__main__":
         outputs = s3d_model(test_data)
     
     print("S3D model output size ::", outputs.shape)
+    print("Number of parameters ::", sum(p.numel() for p in s3d_model.parameters()))

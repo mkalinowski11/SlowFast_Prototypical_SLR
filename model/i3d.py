@@ -336,3 +336,4 @@ if __name__ == "__main__":
         outputs = i3d_model(test_data)
     
     print("I3D model output size ::", outputs.shape)
+    print("Number of parameters ::", sum(p.numel() for p in i3d_model.parameters()))
