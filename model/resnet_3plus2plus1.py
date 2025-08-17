@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from r2plus1d import SpatioTemporalConv, SpatioTemporalResLayer, SpatioTemporalResBlock
+from .r2plus1d import SpatioTemporalConv, SpatioTemporalResLayer, SpatioTemporalResBlock
 
 # created according to the network details: https://ailb-web.ing.unimore.it/icpr/media/posters/11375.pdf and https://www.eee.hku.hk/optima/pub/conference/2101_ICPRa.pdf
 # Basic block adopted from https://github.com/kenshohara/3D-ResNets-PyTorch/blob/master/models/resnet.py
