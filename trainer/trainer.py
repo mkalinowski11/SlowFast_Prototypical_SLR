@@ -28,6 +28,7 @@ class Trainer:
         self.accuracies = []
         self.val_losses = []
         self.val_accuracies = []
+        # self.scaler = torch.cuda.amp.GradScaler()
 
     def process_batch(self, batch):
         support_samples, support_labels, query_samples, query_labels = batch
@@ -36,9 +37,11 @@ class Trainer:
         query_samples = query_samples.to(self.device)
         query_labels = query_labels.to(self.device)
         x = torch.cat([support_samples, query_samples], dim=0)
+        support_samples_shape = support_samples.shape
+        del support_samples, query_samples
         preds = self.model(x)
-        support_preds = preds[: support_samples.shape[0]]
-        query_preds = preds[support_samples.shape[0] :]
+        support_preds = preds[: support_samples_shape[0]]
+        query_preds = preds[support_samples_shape[0] :]
         return support_preds, support_labels, query_preds, query_labels
 
     def train_epoch(self, epoch_idx=None, verbose=False):
@@ -47,15 +50,17 @@ class Trainer:
         epoch_accuracies = []
         train_loader = tqdm(self.train_loader) if verbose else self.train_loader
         for batch in train_loader:
-            self.optimizer.zero_grad()
-            support_preds, support_labels, query_preds, query_labels = (
-                self.process_batch(batch)
-            )
-            loss, acc = self.loss_fn(
-                support_preds, support_labels, query_preds, query_labels
-            )
+            self.optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+                support_preds, support_labels, query_preds, query_labels = (
+                    self.process_batch(batch)
+                )
+                loss, acc = self.loss_fn(
+                    support_preds, support_labels, query_preds, query_labels
+                )
             loss.backward()
             self.optimizer.step()
+
             epoch_losses.append(loss.item())
             epoch_accuracies.append(acc)
             if verbose:
